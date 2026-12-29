@@ -1,66 +1,40 @@
-# Stagger
+<h1 align="center">Stagger</h1>
 
-[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fivan-magda%2Fswiftui-stagger-animation%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/ivan-magda/swiftui-stagger-animation)
-[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fivan-magda%2Fswiftui-stagger-animation%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/ivan-magda/swiftui-stagger-animation)
-[![MIT](https://img.shields.io/badge/license-MIT-black.svg)](https://opensource.org/licenses/MIT)
-
-A Stagger modifier for SwiftUI: cascade animations for lists, grids, and collections without manual delay math. One line, any transition.
-
-<p align="leading">
-  <img src="demo/list.gif" width="200" alt="List stagger animation">
-  <img src="demo/grid.gif" width="200" alt="Grid stagger animation">
-  <img src="demo/cards.gif" width="200" alt="Cards stagger animation">
+<p align="center">
+  <strong>Staggered animations for SwiftUI.</strong><br>
+  Set the delay between views and choose which ones appear first.
 </p>
 
-## Table of Contents
+<p align="center">
+  <a href="https://swiftpackageindex.com/ivan-magda/swiftui-stagger-animation"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fivan-magda%2Fswiftui-stagger-animation%2Fbadge%3Ftype%3Dswift-versions" alt="Swift versions"></a>
+  <a href="https://swiftpackageindex.com/ivan-magda/swiftui-stagger-animation"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fivan-magda%2Fswiftui-stagger-animation%2Fbadge%3Ftype%3Dplatforms" alt="Platforms"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="MIT"></a>
+</p>
 
-- [Background](#background)
-- [Features](#features)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Project Structure](#project-structure)
-- [Credits](#credits)
-- [Contributing](#contributing)
-- [License](#license)
-
-## Background
-
-SwiftUI ships no native API for staggered animations. To cascade views in, you reach for index math and a per-view delay:
-
-```swift
-ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-    ItemView(item: item)
-        .animation(.easeOut.delay(Double(index) * 0.1), value: showItems)
-}
-```
-
-That approach breaks as soon as views move. Inserting or removing an item shifts every index. There is no notion of priority, no way to order by on-screen position, and the delay constant has to be retuned by hand whenever the layout changes.
-
-Stagger moves the bookkeeping into the framework. Mark each child with `.stagger()`, mark the parent with `.staggerContainer()`, and the container reads each child's position and priority, sorts them by a strategy you choose, and assigns delays. The animation also respects the system Reduce Motion setting: when it is on, views appear at once with no animation.
-
-## Features
-
-- Two modifiers cover the common case: `.stagger()` on each child, `.staggerContainer()` on the parent.
-- Any SwiftUI `Transition` works, including `.scale`, `.move(edge:)`, `.slide`, asymmetric transitions, and combinations.
-- Per-view `priority` controls which views animate first.
-- Built-in ordering strategies: priority, on-screen position (four directions), radial, reading pattern, diagonal, and size.
-- Custom ordering through a comparator over `StaggerViewMetadata`, with helpers for distance, area, and relative position.
-- Honors Reduce Motion: views appear immediately when the accessibility setting is enabled.
-- Targets iOS 17, macOS 14, and tvOS 17 on Swift 6.
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset=".github/demos/hero-dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/demos/hero-light.png">
+    <source media="(prefers-color-scheme: dark)" type="image/avif" srcset=".github/demos/hero-dark.avif">
+    <source type="image/avif" srcset=".github/demos/hero-light.avif">
+    <img src=".github/demos/hero-light.png" width="480" alt="Icons appear diagonally from the top left of a SwiftUI grid to the bottom right.">
+  </picture>
+</p>
 
 ## Installation
 
-### Xcode
+Requires Swift 6.0+ and iOS 17+, macOS 14+, or tvOS 17+.
 
-In Xcode, choose File > Add Package Dependencies, then paste the repository URL:
+In Xcode, choose **File → Add Package Dependencies**, paste the URL below, and add **Stagger** to your target.
 
-```
+```text
 https://github.com/ivan-magda/swiftui-stagger-animation.git
 ```
 
-### Swift Package Manager
+<details>
+<summary>Using Package.swift</summary>
 
-Add the package to your `Package.swift` dependencies, then list the `Stagger` product for any target that uses it:
+Use the repository name for the package and `Stagger` for the library product.
 
 ```swift
 dependencies: [
@@ -76,195 +50,109 @@ targets: [
 ]
 ```
 
-The package name is `Stagger` and so is its library product, but the repository folder is `swiftui-stagger-animation`, which is the name `package:` expects.
+</details>
 
 ## Usage
 
-Import the module, mark each child view with `.stagger()`, and mark the container with `.staggerContainer()`:
+Add `.stagger()` to each view you want to animate and `.staggerContainer()` to their common parent.
 
 ```swift
 import SwiftUI
 import Stagger
 
-struct ItemList: View {
-    let items: [Item]
-
+struct Favorites: View {
     var body: some View {
-        VStack {
-            ForEach(items) { item in
-                ItemView(item: item)
-                    .stagger()
-            }
+        HStack {
+            Image(systemName: "heart.fill").stagger()
+            Image(systemName: "flame.fill").stagger()
+            Image(systemName: "sun.max.fill").stagger()
         }
         .staggerContainer()
     }
 }
 ```
 
-Children fade in one after another. The default transition is a plain opacity fade and the default delay between views is 0.1 seconds.
+The heart starts fading in right away. The flame follows 0.1 seconds later, then the sun at 0.2 seconds. With Reduce Motion enabled, all three appear at once.
 
-### Custom transitions
+### Animate a grid
 
-Pass any SwiftUI `Transition` to `.stagger(transition:)`:
-
-```swift
-Text("Hello")
-    .stagger(transition: .move(edge: .leading))
-
-Image(systemName: "star")
-    .stagger(transition: .scale.combined(with: .opacity))
-
-Rectangle()
-    .stagger(transition: .asymmetric(
-        insertion: .scale.combined(with: .opacity),
-        removal: .opacity
-    ))
-```
-
-### Priority
-
-Higher priority animates first. Views with equal priority fall back to the container's position-based ordering. Priority defaults to 0.
-
-```swift
-Text("First").stagger(priority: 10)
-Text("Second").stagger(priority: 5)
-Text("Third").stagger()
-```
-
-### Configuration
-
-`StaggerConfiguration` controls the delay between views, the animation curve, and the ordering strategy. Pass it to `.staggerContainer(configuration:)`:
-
-```swift
-LazyVGrid(columns: columns) {
-    ForEach(photos) { photo in
-        PhotoThumbnail(photo: photo)
-            .stagger(transition: .scale.combined(with: .opacity))
-    }
-}
-.staggerContainer(
-    configuration: StaggerConfiguration(
-        baseDelay: 0.05,
-        animationCurve: .spring(response: 0.5, dampingFraction: 0.7),
-        calculationStrategy: .positionOnly(.topToBottom)
-    )
-)
-```
-
-`animationCurve` accepts `.default`, `.easeIn`, `.easeOut`, `.easeInOut`, `.spring(response:dampingFraction:)`, or `.custom(Animation)` for any SwiftUI animation.
-
-### Ordering strategies
-
-`calculationStrategy` decides the order in which views animate. The first view in the sorted order animates immediately; each later view receives an incrementing delay based on `baseDelay`.
-
-| Strategy | Order |
-|----------|-------|
-| `.priorityThenPosition(_:)` | Priority first, then position (the default, left-to-right) |
-| `.priorityOnly` | Priority only |
-| `.positionOnly(_:)` | Position only |
-| `.radial(from:respectPriority:)` | Outward from a point |
-| `.readingPattern(respectPriority:rowThreshold:)` | Left-to-right, top-to-bottom by row |
-| `.diagonal(topLeftToBottomRight:respectPriority:)` | Along a diagonal sweep |
-| `.bySize(largerFirst:respectPriority:)` | By view area |
-| `.custom(_:)` | Your own comparator |
-
-Position-based cases take a `Direction`: `.leftToRight`, `.rightToLeft`, `.topToBottom`, or `.bottomToTop`.
-
-```swift
-.staggerContainer(
-    configuration: .init(
-        calculationStrategy: .radial(from: CGPoint(x: 200, y: 400))
-    )
-)
-```
-
-### Custom comparators
-
-`.custom` receives the `StaggerViewMetadata` for two views and returns `true` when the first should animate before the second. The metadata exposes `priority`, `frameInGlobal`, `center`, and `area`, plus helpers such as `distance(to:)`, `isAbove(_:)`, and `isLeftOf(_:)`:
-
-```swift
-let touchPoint = CGPoint(x: 150, y: 300)
-
-.staggerContainer(
-    configuration: .init(
-        calculationStrategy: .custom { lhs, rhs in
-            if lhs.priority != rhs.priority {
-                return lhs.priority > rhs.priority
-            }
-            return lhs.distance(to: touchPoint) < rhs.distance(to: touchPoint)
-        }
-    )
-)
-```
-
-### Full example
+To get the diagonal sweep above, combine scale and opacity on each icon. Set the timing and direction on the grid.
 
 ```swift
 import SwiftUI
 import Stagger
 
-struct ContentView: View {
-    @State private var isVisible = false
-    let colors: [Color] = [.red, .orange, .yellow, .green, .blue, .purple]
+struct IconGrid: View {
+    let symbols: [String]
+    private let columns = Array(repeating: GridItem(.fixed(42), spacing: 10), count: 7)
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Stagger Demo")
-                .font(.largeTitle)
-                .stagger(
-                    transition: .move(edge: .top).combined(with: .opacity),
-                    priority: 10
-                )
-
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 16) {
-                ForEach(colors.indices, id: \.self) { index in
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(colors[index])
-                        .frame(height: 80)
-                        .stagger(transition: .scale.combined(with: .opacity))
-                }
+        LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(symbols, id: \.self) { symbol in
+                Image(systemName: symbol)
+                    .frame(width: 42, height: 42)
+                    .stagger(transition: .scale(0.42).combined(with: .opacity))
             }
-
-            Button("Toggle") { isVisible.toggle() }
         }
-        .padding()
-        .staggerContainer(
-            configuration: StaggerConfiguration(
-                baseDelay: 0.08,
-                animationCurve: .spring(response: 0.6)
-            )
-        )
+        .staggerContainer(configuration: .init(
+            baseDelay: 0.055,
+            animationCurve: .spring(response: 0.44, dampingFraction: 0.71),
+            calculationStrategy: .diagonal()
+        ))
     }
 }
 ```
 
-Full API documentation is hosted on the [Swift Package Index](https://swiftpackageindex.com/ivan-magda/swiftui-stagger-animation/main/documentation/stagger).
+`baseDelay` sets the interval between starts, in seconds. Each view can use its own SwiftUI `Transition`. For the animation curve, choose `.default`, `.easeIn`, `.easeOut`, `.easeInOut`, `.spring(response:dampingFraction:)`, or `.custom(Animation)`.
 
-## Project Structure
+### Choose the order
 
+By default, views with higher priority appear first. Ties go from left to right. Use `.stagger(priority: 1)` to put a view ahead of siblings with the default priority of zero.
+
+| Calculation strategy | Order |
+| --- | --- |
+| `.priorityThenPosition(.leftToRight)` | Higher priority first, then position (default) |
+| `.priorityOnly` | Higher priority first |
+| `.positionOnly(.topToBottom)` | Position along one axis |
+| `.readingPattern()` | Left to right within each row, starting at the top |
+| `.diagonal()` | Top left to bottom right |
+| `.radial(from: point)` | Nearest to a point in global coordinates first |
+| `.bySize()` | Largest area first |
+| `.custom` | Your own comparison function |
+
+For position-based ordering, choose `.leftToRight`, `.rightToLeft`, `.topToBottom`, or `.bottomToTop`.
+
+`.readingPattern`, `.diagonal`, `.radial`, and `.bySize` check priority first. Pass `respectPriority: false` to ignore it.
+
+### Custom order
+
+Use `.custom` to compare two `StaggerViewMetadata` values. This example starts with the views farthest from a tap and works inward. Use global coordinates for the tap location.
+
+```swift
+import SwiftUI
+import Stagger
+
+func ripple(toward point: CGPoint) -> StaggerConfiguration {
+    .init(calculationStrategy: .custom { lhs, rhs in
+        lhs.distance(to: point) > rhs.distance(to: point)
+    })
+}
 ```
-Sources/Stagger/
-├── Stagger+View.swift                  // Public .stagger() and .staggerContainer() modifiers
-├── StaggerConfiguration.swift          // Configuration, CalculationStrategy, Direction, AnimationCurve
-├── StaggerConfiguration+Common.swift   // Built-in strategies: radial, readingPattern, diagonal, bySize
-├── StaggerContainerViewModifier.swift  // Collects child metadata, sorts, assigns delays
-├── StaggerViewModifier.swift           // Reports position and priority, reads delay, animates
-├── StaggerViewMetadata.swift           // Per-view position, size, and priority data
-├── StaggerPreferenceKey.swift          // Carries child metadata up the hierarchy
-├── StaggerEnvironmentValues.swift      // Passes delays and configuration back down
-└── Preview.swift                       // Xcode preview scenes
-```
 
-A child view reports its position and priority up through a preference key. The container collects every child's metadata, sorts them by the configured strategy, computes a delay per view, and sends the delays back down through the environment. Each child reads its delay and triggers its own transition.
+## Documentation
+
+Each child reports its global frame and priority through a SwiftUI preference. The container sorts new views and sends their delays back through the environment. When you insert a view, the others don’t replay their transitions.
+
+See the [API reference](https://swiftpackageindex.com/ivan-magda/swiftui-stagger-animation/main/documentation/stagger) for configuration options and [Preview.swift](Sources/Stagger/Preview.swift) for an example that adds items to a grid.
 
 ## Credits
 
-Based on the objc.io Swift Talk episode [Staggered Animations Revisited](https://talk.objc.io/episodes/S01E443-staggered-animations-revisited).
+Based on the Swift Talk episode [Staggered Animations Revisited](https://talk.objc.io/episodes/S01E443-staggered-animations-revisited) by objc.io.
 
 ## Contributing
 
-Pull requests are welcome. For a larger change, open an issue first to discuss the direction. Run `swift build`, `swift test`, and `swiftlint --strict` before submitting.
+For larger changes, open an issue first. Run `swift build`, `swift test`, and `swiftlint --strict` before submitting a pull request.
 
 ## License
 
-Released under the MIT License. See [LICENSE](LICENSE) for the full text.
+[MIT](LICENSE)
