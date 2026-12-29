@@ -109,6 +109,16 @@ struct IconGrid: View {
 
 By default, views with higher priority appear first. Ties go from left to right. Use `.stagger(priority: 1)` to put a view ahead of siblings with the default priority of zero.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset=".github/demos/order-dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/demos/order-light.png">
+    <source media="(prefers-color-scheme: dark)" type="image/avif" srcset=".github/demos/order-dark.avif">
+    <source type="image/avif" srcset=".github/demos/order-light.avif">
+    <img src=".github/demos/order-light.png" width="744" alt="Three grids fill at the same speed, row by row, diagonally, and outward from the center.">
+  </picture>
+</p>
+
 | Calculation strategy | Order |
 | --- | --- |
 | `.priorityThenPosition(.leftToRight)` | Higher priority first, then position (default) |
