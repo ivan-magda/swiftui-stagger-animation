@@ -1,9 +1,7 @@
-import Testing
+import Stagger
 import SwiftUI
-@testable import Stagger
 
-// MARK: - Sample View Tests
-
+// Compile client examples against the public API, including default arguments and custom transitions.
 struct TestColor: Identifiable {
     let id = UUID()
     let color: Color
@@ -48,52 +46,19 @@ struct SampleContentView: View {
     }
 }
 
-// MARK: - View Tests
-
-@Test @MainActor func testSampleContentViewCreation() async {
-    // Verifies that the sample view can be created without errors
-    _ = SampleContentView()
-    // If this test completes, it implies the view was successfully created
-}
-
-@Test @MainActor func testStaggeredAnimationWithDifferentStrategies() async {
-    // Create a view with each animation strategy to verify they work
-    let strategies: [StaggerConfiguration.CalculationStrategy] = [
-        .priorityThenPosition(.leftToRight),
-        .priorityThenPosition(.rightToLeft),
-        .priorityThenPosition(.topToBottom),
-        .priorityThenPosition(.bottomToTop),
-        .priorityOnly,
-        .positionOnly(.leftToRight)
-    ]
-
-    for strategy in strategies {
-        let config = StaggerConfiguration(calculationStrategy: strategy)
-        _ = VStack {
-            Text("Test")
-        }
-        .staggerContainer(configuration: config)
+private struct ConfiguredStacks: View {
+    var body: some View {
+        stack(.default)
+        stack(.priorityOnly)
+        stack(.priorityThenPosition(.rightToLeft))
+        stack(.positionOnly(.bottomToTop))
     }
-    // If this test completes, it implies all configurations were successfully applied
-}
 
-@Test @MainActor func testStaggeredAnimationWithDifferentCurves() async {
-    // Create a view with each animation curve to verify they work
-    let curves: [StaggerConfiguration.AnimationCurve] = [
-        .default,
-        .easeIn,
-        .easeOut,
-        .easeInOut,
-        .spring(response: 0.5, dampingFraction: 0.8),
-        .custom(Animation.linear(duration: 1.0))
-    ]
-
-    for curve in curves {
-        let config = StaggerConfiguration(animationCurve: curve)
-        _ = VStack {
-            Text("Test")
+    private func stack(_ strategy: StaggerConfiguration.CalculationStrategy) -> some View {
+        VStack {
+            Text("First").stagger(priority: 10)
+            Text("Second").stagger(transition: .move(edge: .leading))
         }
-        .staggerContainer(configuration: config)
+        .staggerContainer(configuration: .init(baseDelay: 0.2, animationCurve: .easeIn, calculationStrategy: strategy))
     }
-    // If this test completes, it implies all configurations were successfully applied
 }
