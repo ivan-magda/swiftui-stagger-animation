@@ -2,32 +2,23 @@ import Testing
 import SwiftUI
 @testable import Stagger
 
-// MARK: - Configuration Tests
+// MARK: - Configuration
 
 @Test func testDefaultConfiguration() {
     let config = StaggerConfiguration()
 
     #expect(config.baseDelay == 0.1)
-    // Check animation curve type without direct comparison
-    if case .default = config.animationCurve {
-        // This is correct
-    } else {
-        Issue.record("Expected default animation curve")
+    guard case .default = config.animationCurve else {
+        Issue.record("Expected the default animation curve")
+        return
     }
-
-    // Check calculation strategy type without direct comparison
-    if case .priorityThenPosition(let direction) = config.calculationStrategy {
-        if case .leftToRight = direction {
-            // This is correct
-        } else {
-            Issue.record("Expected leftToRight direction")
-        }
-    } else {
-        Issue.record("Expected priorityThenPosition strategy")
+    guard case .priorityThenPosition(.leftToRight) = config.calculationStrategy else {
+        Issue.record("Expected higher priorities first, then left to right")
+        return
     }
 }
 
-@Test func testCustomAnimationCurve() {
+@Test func testCustomConfiguration() {
     let config = StaggerConfiguration(
         baseDelay: 0.2,
         animationCurve: .spring(response: 0.4, dampingFraction: 0.7),
@@ -35,137 +26,38 @@ import SwiftUI
     )
 
     #expect(config.baseDelay == 0.2)
-
-    // Check calculation strategy
-    if case .positionOnly(let direction) = config.calculationStrategy {
-        if case .topToBottom = direction {
-            // This is correct
-        } else {
-            Issue.record("Expected topToBottom direction")
-        }
-    } else {
-        Issue.record("Expected positionOnly strategy")
+    guard case .positionOnly(.topToBottom) = config.calculationStrategy else {
+        Issue.record("Expected top-to-bottom order regardless of priority")
+        return
     }
-
-    // Check animation curve
-    if case .spring(let response, let dampingFraction) = config.animationCurve {
-        #expect(response == 0.4)
-        #expect(dampingFraction == 0.7)
-    } else {
-        Issue.record("Expected spring animation curve")
+    guard case let .spring(response, dampingFraction) = config.animationCurve else {
+        Issue.record("Expected a spring animation")
+        return
     }
+    #expect(response == 0.4)
+    #expect(dampingFraction == 0.7)
 }
 
-// MARK: - Animation Curve Tests
+@Test func testAnimationCurvesResolveToSwiftUIAnimations() {
+    typealias Curve = StaggerConfiguration.AnimationCurve
 
-@Test func testAnimationCurveDefault() {
-    let curve = StaggerConfiguration.AnimationCurve.default
-
-    if case .default = curve {
-        // This is correct
-    } else {
-        Issue.record("Expected default animation curve")
-    }
+    #expect(Curve.default.animation == .default)
+    #expect(Curve.easeIn.animation == .easeIn)
+    #expect(Curve.easeOut.animation == .easeOut)
+    #expect(Curve.easeInOut.animation == .easeInOut)
+    #expect(Curve.spring(response: 0.6, dampingFraction: 0.8).animation == .spring(response: 0.6, dampingFraction: 0.8))
+    #expect(Curve.custom(.linear(duration: 0.5)).animation == .linear(duration: 0.5))
 }
-
-@Test func testAnimationCurveEaseIn() {
-    let curve = StaggerConfiguration.AnimationCurve.easeIn
-
-    if case .easeIn = curve {
-        // This is correct
-    } else {
-        Issue.record("Expected easeIn animation curve")
-    }
-}
-
-@Test func testAnimationCurveEaseOut() {
-    let curve = StaggerConfiguration.AnimationCurve.easeOut
-
-    if case .easeOut = curve {
-        // This is correct
-    } else {
-        Issue.record("Expected easeOut animation curve")
-    }
-}
-
-@Test func testAnimationCurveEaseInOut() {
-    let curve = StaggerConfiguration.AnimationCurve.easeInOut
-
-    if case .easeInOut = curve {
-        // This is correct
-    } else {
-        Issue.record("Expected easeInOut animation curve")
-    }
-}
-
-@Test func testAnimationCurveSpring() {
-    let response = 0.6
-    let dampingFraction = 0.8
-    let curve = StaggerConfiguration.AnimationCurve.spring(response: response, dampingFraction: dampingFraction)
-
-    if case .spring(let resultResponse, let resultDampingFraction) = curve {
-        #expect(resultResponse == response)
-        #expect(resultDampingFraction == dampingFraction)
-    } else {
-        Issue.record("Expected spring animation curve")
-    }
-}
-
-@Test func testAnimationCurveCustom() {
-    let customAnimation = Animation.linear(duration: 0.5)
-    let curve = StaggerConfiguration.AnimationCurve.custom(customAnimation)
-
-    if case .custom = curve {
-        // This is correct
-    } else {
-        Issue.record("Expected custom animation curve")
-    }
-}
-
-// MARK: - Calculation Strategy Tests
-
-@Test func testCalculationStrategyDefault() {
-    let strategy = StaggerConfiguration.CalculationStrategy.default
-
-    if case .priorityThenPosition(let direction) = strategy {
-        if case .leftToRight = direction {
-            // This is correct
-        } else {
-            Issue.record("Expected leftToRight direction")
-        }
-    } else {
-        Issue.record("Expected priorityThenPosition strategy")
-    }
-}
-
-// MARK: - Direction Tests
-
-@Test func testDirectionCases() {
-    let directions: [StaggerConfiguration.Direction] = [
-        .leftToRight,
-        .rightToLeft,
-        .topToBottom,
-        .bottomToTop
-    ]
-
-    #expect(directions.count == 4)
-}
-
-// MARK: - Environment Values Tests
 
 @Test func testEnvironmentValuesDefaults() {
     let values = EnvironmentValues()
 
     #expect(values.staggerDelays.isEmpty)
-
-    let defaultAnimation = values.staggerAnimation
-    #expect(defaultAnimation == .default)
+    #expect(values.staggerAnimation == .default)
 }
 
-// MARK: - StaggerViewMetadata Computed Properties Tests
+// MARK: - View metadata
 
-/// Helper to create metadata instances for testing.
-/// Uses `Namespace()` to generate unique IDs outside of a View context.
 private func makeMetadata(
     priority: Double = 0,
     frame: CGRect
@@ -177,96 +69,58 @@ private func makeMetadata(
     )
 }
 
-@Test func testMetadataCenter() {
-    let metadata = makeMetadata(frame: CGRect(x: 10, y: 20, width: 100, height: 60))
+@Test func testMetadataGeometry() {
+    let item = makeMetadata(frame: CGRect(x: 10, y: 20, width: 100, height: 60))
+    let collapsed = makeMetadata(frame: CGRect(x: 10, y: 10, width: 0, height: 50))
 
-    #expect(metadata.center.x == 60) // 10 + 100/2
-    #expect(metadata.center.y == 50) // 20 + 60/2
+    #expect(item.center == CGPoint(x: 60, y: 50))
+    #expect(item.area == 6000)
+    #expect(collapsed.area == 0)
 }
 
-@Test func testMetadataArea() {
-    let metadata = makeMetadata(frame: CGRect(x: 0, y: 0, width: 80, height: 50))
+@Test func testDistancesFromViewCenter() {
+    let item = makeMetadata(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+    let other = makeMetadata(frame: CGRect(x: 20, y: 20, width: 20, height: 20))
 
-    #expect(metadata.area == 4000) // 80 * 50
+    #expect(item.distance(to: CGPoint(x: 10, y: 10)) == 0)
+    #expect(abs(item.distance(to: CGPoint(x: 13, y: 14)) - 5) < 0.001)
+    #expect(abs(item.distance(to: other) - 28.284271) < 0.001)
 }
 
-@Test func testMetadataAreaZeroSize() {
-    let metadata = makeMetadata(frame: CGRect(x: 10, y: 10, width: 0, height: 50))
-
-    #expect(metadata.area == 0)
-}
-
-// MARK: - StaggerViewMetadata Distance Tests
-
-@Test func testDistanceToPoint() {
-    let metadata = makeMetadata(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
-    // Center is (10, 10)
-
-    let distance = metadata.distance(to: CGPoint(x: 13, y: 14))
-    #expect(abs(distance - 5.0) < 0.001) // 3-4-5 triangle
-}
-
-@Test func testDistanceToPointSameCenter() {
-    let metadata = makeMetadata(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
-    // Center is (10, 10)
-
-    let distance = metadata.distance(to: CGPoint(x: 10, y: 10))
-    #expect(distance == 0)
-}
-
-@Test func testDistanceToOtherMetadata() {
-    let a = makeMetadata(frame: CGRect(x: 0, y: 0, width: 20, height: 20))   // center (10, 10)
-    let b = makeMetadata(frame: CGRect(x: 20, y: 20, width: 20, height: 20)) // center (30, 30)
-
-    let distance = a.distance(to: b)
-    let expected = sqrt(20.0 * 20.0 + 20.0 * 20.0) // ~28.28
-    #expect(abs(distance - expected) < 0.001)
-}
-
-// MARK: - StaggerViewMetadata Spatial Helper Tests
-
-@Test func testIsAbove() {
-    let top = makeMetadata(frame: CGRect(x: 0, y: 0, width: 50, height: 30))
-    let bottom = makeMetadata(frame: CGRect(x: 0, y: 50, width: 50, height: 30))
+@Test func testVerticalSeparationRequiresAGap() {
+    let top = makeMetadata(frame: CGRect(x: 0, y: 0, width: 50, height: 40))
+    let bottom = makeMetadata(frame: CGRect(x: 0, y: 50, width: 50, height: 40))
+    let overlapping = makeMetadata(frame: CGRect(x: 0, y: 30, width: 50, height: 40))
+    let touching = makeMetadata(frame: CGRect(x: 0, y: 40, width: 50, height: 40))
 
     #expect(top.isAbove(bottom))
-    #expect(!bottom.isAbove(top))
-}
-
-@Test func testIsAboveOverlapping() {
-    let a = makeMetadata(frame: CGRect(x: 0, y: 0, width: 50, height: 40))
-    let b = makeMetadata(frame: CGRect(x: 0, y: 30, width: 50, height: 40))
-
-    #expect(!a.isAbove(b)) // They overlap vertically
-}
-
-@Test func testIsBelow() {
-    let top = makeMetadata(frame: CGRect(x: 0, y: 0, width: 50, height: 30))
-    let bottom = makeMetadata(frame: CGRect(x: 0, y: 50, width: 50, height: 30))
-
     #expect(bottom.isBelow(top))
+    #expect(!bottom.isAbove(top))
     #expect(!top.isBelow(bottom))
+    #expect(!top.isAbove(overlapping))
+    #expect(!overlapping.isBelow(top))
+    #expect(!top.isAbove(touching))
+    #expect(!touching.isBelow(top))
 }
 
-@Test func testIsLeftOf() {
-    let left = makeMetadata(frame: CGRect(x: 0, y: 0, width: 30, height: 50))
-    let right = makeMetadata(frame: CGRect(x: 50, y: 0, width: 30, height: 50))
+@Test func testHorizontalSeparationRequiresAGap() {
+    let left = makeMetadata(frame: CGRect(x: 0, y: 0, width: 40, height: 50))
+    let right = makeMetadata(frame: CGRect(x: 50, y: 0, width: 40, height: 50))
+    let overlapping = makeMetadata(frame: CGRect(x: 30, y: 0, width: 40, height: 50))
+    let touching = makeMetadata(frame: CGRect(x: 40, y: 0, width: 40, height: 50))
 
     #expect(left.isLeftOf(right))
-    #expect(!right.isLeftOf(left))
-}
-
-@Test func testIsRightOf() {
-    let left = makeMetadata(frame: CGRect(x: 0, y: 0, width: 30, height: 50))
-    let right = makeMetadata(frame: CGRect(x: 50, y: 0, width: 30, height: 50))
-
     #expect(right.isRightOf(left))
+    #expect(!right.isLeftOf(left))
     #expect(!left.isRightOf(right))
+    #expect(!left.isLeftOf(overlapping))
+    #expect(!overlapping.isRightOf(left))
+    #expect(!left.isLeftOf(touching))
+    #expect(!touching.isRightOf(left))
 }
 
-// MARK: - Common Calculation Strategy Tests
+// MARK: - Calculation strategies
 
-/// Helper to sort metadata using a calculation strategy.
 private func sorted(
     _ items: [StaggerViewMetadata],
     by strategy: StaggerConfiguration.CalculationStrategy
@@ -280,98 +134,45 @@ private func sorted(
 
 @Test func testRadialStrategy() {
     let center = CGPoint(x: 50, y: 50)
-    let near = makeMetadata(frame: CGRect(x: 40, y: 40, width: 20, height: 20))   // center (50,50), dist=0
-    let mid = makeMetadata(frame: CGRect(x: 70, y: 40, width: 20, height: 20))    // center (80,50), dist=30
-    let far = makeMetadata(frame: CGRect(x: 90, y: 90, width: 20, height: 20))    // center (100,100), dist~70.7
+    let near = makeMetadata(frame: CGRect(x: 40, y: 40, width: 20, height: 20))
+    let mid = makeMetadata(frame: CGRect(x: 20, y: 50, width: 20, height: 20))
+    let far = makeMetadata(priority: 10, frame: CGRect(x: 90, y: 90, width: 20, height: 20))
+    let items = [mid, far, near]
 
-    let result = sorted([far, near, mid], by: .radial(from: center))
-
-    #expect(result[0].center.x == near.center.x)
-    #expect(result[1].center.x == mid.center.x)
-    #expect(result[2].center.x == far.center.x)
-}
-
-@Test func testRadialStrategyRespectsPriority() {
-    let center = CGPoint(x: 0, y: 0)
-    let farHighPriority = makeMetadata(priority: 10, frame: CGRect(x: 100, y: 100, width: 20, height: 20))
-    let nearLowPriority = makeMetadata(priority: 0, frame: CGRect(x: 0, y: 0, width: 20, height: 20))
-
-    let result = sorted([nearLowPriority, farHighPriority], by: .radial(from: center))
-
-    // High priority should come first even though it's farther
-    #expect(result[0].priority == 10)
-    #expect(result[1].priority == 0)
+    #expect(sorted(items, by: .radial(from: center)) == [far, near, mid])
+    #expect(sorted(items, by: .radial(from: center, respectPriority: false)) == [near, mid, far])
 }
 
 @Test func testReadingPatternStrategy() {
-    // Row 1: two items
-    let topLeft = makeMetadata(frame: CGRect(x: 0, y: 0, width: 40, height: 40))     // center (20, 20)
-    let topRight = makeMetadata(frame: CGRect(x: 60, y: 0, width: 40, height: 40))   // center (80, 20)
-    // Row 2: two items
-    let bottomLeft = makeMetadata(frame: CGRect(x: 0, y: 60, width: 40, height: 40)) // center (20, 80)
-    let bottomRight = makeMetadata(frame: CGRect(x: 60, y: 60, width: 40, height: 40)) // center (80, 80)
+    // The left item is exactly one row threshold lower than its right-hand neighbor.
+    let topLeft = makeMetadata(frame: CGRect(x: 0, y: 20, width: 40, height: 40))
+    let topRight = makeMetadata(frame: CGRect(x: 60, y: 0, width: 40, height: 40))
+    let bottomLeft = makeMetadata(frame: CGRect(x: 0, y: 60, width: 40, height: 40))
+    let bottomRight = makeMetadata(frame: CGRect(x: 60, y: 60, width: 40, height: 40))
+    let items = [bottomRight, topRight, bottomLeft, topLeft]
 
-    let result = sorted(
-        [bottomRight, topRight, bottomLeft, topLeft],
-        by: .readingPattern()
-    )
-
-    // Expected order: topLeft, topRight, bottomLeft, bottomRight
-    #expect(result[0].center == topLeft.center)
-    #expect(result[1].center == topRight.center)
-    #expect(result[2].center == bottomLeft.center)
-    #expect(result[3].center == bottomRight.center)
+    #expect(sorted(items, by: .readingPattern()) == [topLeft, topRight, bottomLeft, bottomRight])
 }
 
-@Test func testBySizeStrategyLargerFirst() {
-    let small = makeMetadata(frame: CGRect(x: 0, y: 0, width: 20, height: 20))  // area 400
-    let medium = makeMetadata(frame: CGRect(x: 0, y: 0, width: 50, height: 50)) // area 2500
-    let large = makeMetadata(frame: CGRect(x: 0, y: 0, width: 100, height: 80)) // area 8000
+@Test func testBySizeStrategy() {
+    // Neither width nor height alone gives the area order.
+    let small = makeMetadata(frame: CGRect(x: 0, y: 0, width: 80, height: 5))
+    let medium = makeMetadata(frame: CGRect(x: 0, y: 0, width: 20, height: 50))
+    let large = makeMetadata(frame: CGRect(x: 0, y: 0, width: 60, height: 40))
+    let items = [small, large, medium]
 
-    let result = sorted([small, large, medium], by: .bySize(largerFirst: true))
-
-    #expect(result[0].area == large.area)
-    #expect(result[1].area == medium.area)
-    #expect(result[2].area == small.area)
+    #expect(sorted(items, by: .bySize()) == [large, medium, small])
+    #expect(sorted(items, by: .bySize(largerFirst: false)) == [small, medium, large])
 }
 
-@Test func testBySizeStrategySmallerFirst() {
-    let small = makeMetadata(frame: CGRect(x: 0, y: 0, width: 20, height: 20))  // area 400
-    let large = makeMetadata(frame: CGRect(x: 0, y: 0, width: 100, height: 80)) // area 8000
+@Test func testDiagonalStrategy() {
+    let topLeft = makeMetadata(frame: CGRect(x: 10, y: 0, width: 20, height: 20))
+    let topRight = makeMetadata(frame: CGRect(x: 100, y: 10, width: 20, height: 20))
+    let bottomLeft = makeMetadata(frame: CGRect(x: 0, y: 120, width: 20, height: 20))
+    let bottomRight = makeMetadata(frame: CGRect(x: 90, y: 95, width: 80, height: 20))
+    let items = [bottomRight, topRight, bottomLeft, topLeft]
 
-    let result = sorted([large, small], by: .bySize(largerFirst: false))
-
-    #expect(result[0].area == small.area)
-    #expect(result[1].area == large.area)
-}
-
-@Test func testDiagonalStrategyTopLeftToBottomRight() {
-    let topLeft = makeMetadata(frame: CGRect(x: 0, y: 0, width: 20, height: 20))       // minX+minY = 0
-    let middle = makeMetadata(frame: CGRect(x: 50, y: 50, width: 20, height: 20))      // minX+minY = 100
-    let bottomRight = makeMetadata(frame: CGRect(x: 100, y: 100, width: 20, height: 20)) // minX+minY = 200
-
-    let result = sorted(
-        [bottomRight, topLeft, middle],
-        by: .diagonal(topLeftToBottomRight: true)
-    )
-
-    #expect(result[0].frameInGlobal.minX == topLeft.frameInGlobal.minX)
-    #expect(result[1].frameInGlobal.minX == middle.frameInGlobal.minX)
-    #expect(result[2].frameInGlobal.minX == bottomRight.frameInGlobal.minX)
-}
-
-@Test func testDiagonalStrategyTopRightToBottomLeft() {
-    let topRight = makeMetadata(frame: CGRect(x: 100, y: 0, width: 20, height: 20))    // maxX-minY = 120
-    let middle = makeMetadata(frame: CGRect(x: 50, y: 50, width: 20, height: 20))      // maxX-minY = 20
-    let bottomLeft = makeMetadata(frame: CGRect(x: 0, y: 100, width: 20, height: 20))  // maxX-minY = -80
-
-    let result = sorted(
-        [bottomLeft, topRight, middle],
-        by: .diagonal(topLeftToBottomRight: false)
-    )
-
-    // Higher diff first: topRight (120), middle (20), bottomLeft (-80)
-    #expect(result[0].frameInGlobal.minX == topRight.frameInGlobal.minX)
-    #expect(result[1].frameInGlobal.minX == middle.frameInGlobal.minX)
-    #expect(result[2].frameInGlobal.minX == bottomLeft.frameInGlobal.minX)
+    #expect(sorted(items, by: .diagonal()) == [topLeft, topRight, bottomLeft, bottomRight])
+    let fromRight = StaggerConfiguration.CalculationStrategy.diagonal(topLeftToBottomRight: false)
+    #expect(sorted(items, by: fromRight) == [topRight, bottomRight, topLeft, bottomLeft])
 }
